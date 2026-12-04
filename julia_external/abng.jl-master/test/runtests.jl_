@@ -1,0 +1,94 @@
+using Test, RCall, HypothesisTests, Graphs, StatsBase, LinearAlgebra, Random, Distributions
+
+include("actions.jl")
+include("pure_functions.jl")
+include("optimize.jl")
+
+"""
+Converts igraph to lightgraph graphs.
+"""
+function ig2lg(ig_g)
+	lg_g = SimpleGraph(rcopy(R"length(V($ig_g))"))
+	for e in eachrow(rcopy(Array{Int},R"ends($ig_g,E($ig_g),F)"))
+		add_edge!(lg_g, e[1], e[2])
+           end
+           return lg_g
+       end
+
+"""
+Converts lightgraph to igraph graphs.
+"""
+function lg2ig(lg_g)
+	n=nv(lg_g)
+	ig_g=R"make_empty_graph($n, FALSE)"
+	for e in edges(lg_g)
+		a=e.src
+		b=e.dst
+		ig_g=R"add_edges($ig_g,c($a,$b))"	
+	end
+	return ig_g 
+end
+
+"""
+Set up R environment to begin tests
+"""
+#R"library(mco)"
+R"library(igraph)"
+R"library(parallel)"
+R"library(microbenchmark)"
+R"setwd('/home/johnbs/Documents/IE/Research/abng_code/original_backup/abng_code')"
+R"source('./pre-processing.R')"
+R"source('actions.R')"
+R"source('synth-alg.R')"
+R"source('optimize_AM.R')"
+
+lg=erdos_renyi(10,20)
+ig=lg2ig(lg)
+
+@test lg==ig2lg(ig)
+
+@testset "Verifying graph measure behavior" begin;
+	a=rand(100)
+	b=rand(100)
+	@test round.(local_assortivity(lg),sigdigits=8)==round.(R"locAssor($ig)",sigdigits=8)
+	@test degree(lg)==rcopy(R"degree($ig)")
+	@test round.(local_clustering_coefficient(lg,1:nv(lg)),sigdigits=8)==round.(rcopy(R"transitivity($ig,'local',isolates='zero')"), sigdigits=8)
+	@test round(ApproximateTwoSampleKSTest(a,b).δ, sigdigits=8)==round(rcopy(R"ks.test($a,$b)$statistic"),sigdigits=8)
+end
+
+@testset "Verifying graph measure speed increases" begin;
+	a=rand(100)
+	b=rand(100)
+	@test (@elapsed local_assortivity(lg)) < rcopy(R"mean(microbenchmark(locAssor($ig))$time)/1e9")	
+	@test (@elapsed degree(lg)) < rcopy(R"mean(microbenchmark(degree($ig))$time)/1e9")	
+	@test (@elapsed local_clustering_coefficient(lg,1:nv(lg))) < rcopy(R"mean(microbenchmark(transitivity($ig,'local',isolates='zero'))$time)/1e9")	
+	@test (@elapsed ApproximateTwoSampleKSTest(a,b).δ) < rcopy(R"mean(microbenchmark(ks.test($a,$b)$statistic)$time)/1e9")
+end
+
+@testset "Verifying action behavior" begin;
+	R"adj=as.matrix(get.adjacency($ig))"
+	R"n=length(V($ig))"
+	@test round.(action1(lg),sigdigits=8)==round.(R"action1($ig)",sigdigits=8)
+	@test round.(action2(lg),sigdigits=8)==round.(R"action2($ig)",sigdigits=8)
+	@test round.(action3(lg),sigdigits=5)==round.(R"action3($ig)",sigdigits=5)
+	@test round.(action4(lg),sigdigits=8)==round.(R"action4($ig)",sigdigits=8)
+	@test round.(action5(lg),sigdigits=5)==round.(rcopy(R"action5($ig)"),sigdigits=5)
+	@test round.(action6(lg),sigdigits=5)==round.(rcopy(R"action6($ig)"),sigdigits=5)
+	@test round.(action7(lg),sigdigits=5)==round.(rcopy(R"action7($ig)"),sigdigits=5)
+	@test round.(action8(lg),sigdigits=5)==round.(rcopy(R"action8($ig)"),sigdigits=5)
+end
+
+@testset "Verifying action speed increases" begin;
+	@test (@elapsed action1(lg)) < rcopy(R"mean(microbenchmark(action1($ig))$time)/1e9")
+	@test (@elapsed action2(lg)) < rcopy(R"mean(microbenchmark(action2($ig))$time)/1e9")
+	@test (@elapsed action3(lg)) < rcopy(R"mean(microbenchmark(action3($ig))$time)/1e9")
+	@test (@elapsed action4(lg)) < rcopy(R"mean(microbenchmark(action4($ig))$time)/1e9")
+	@test (@elapsed action5(lg)) < rcopy(R"mean(microbenchmark(action5($ig))$time)/1e9")
+	@test (@elapsed action6(lg)) < rcopy(R"mean(microbenchmark(action6($ig))$time)/1e9")
+	@test (@elapsed action7(lg)) < rcopy(R"mean(microbenchmark(action7($ig))$time)/1e9")
+	#@test (@elapsed action8(lg)) < rcopy(R"mean(microbenchmark(action8($ig))$time)/1e9")
+end
+
+
+
+
