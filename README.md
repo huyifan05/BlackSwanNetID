@@ -23,3 +23,4 @@ Link to dataset: **https://data.mendeley.com/datasets/z8phkgphm9/1**
   Macocco, I., Glielmo, A., Grilli, J. & Laio, A. Intrinsic dimension estimation for discrete metrics. Phys. Rev. Lett. 130, 067401. **https://doi.org/10.1103/PhysRevLett.130.067401** (2023).
 - Approximate Bayesian Computation (ABC) and Sequential Monte Carlo (SMC): Macocco, I., Mira, A. & Laio, A. Intrinsic dimension as a multi-scale summary statistics in network modeling. Sci Rep 14, 17756 (2024). **https://doi.org/10.1038/s41598-024-68113-3**
 - The simulations rely entirely on the code from abc-net: **https://github.com/imacocco/ABC-NET**
+  *Note: I've manually cloned this repository into external/abcnet. Some files have been cloned and modified to fit the project's needs, namely custom_pyabc_custom.py and smc_abc_custom.py*
